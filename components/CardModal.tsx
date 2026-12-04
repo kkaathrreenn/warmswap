@@ -83,8 +83,12 @@ export function CardModal({
       open={open && Boolean(card)}
       onClose={onClose}
       title={mode === "received" ? "С Вами поделились теплом!" : undefined}
-      maxWidth="max-w-[560px]"
-      className="pt-5 sm:pt-6"
+      maxWidth="max-w-[400px]"
+      className={
+        mode === "received"
+          ? "!px-4 !pb-4 !pt-5 sm:!px-5 sm:!pb-5"
+          : "!px-4 !pb-3.5 !pt-11 sm:!px-5 sm:!pb-4 sm:!pt-11"
+      }
     >
       {card ? (
         <div className="relative flex flex-col items-center">
@@ -100,7 +104,7 @@ export function CardModal({
             <button
               type="button"
               onClick={onRegenerate}
-              className="mt-5 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] text-cream/55 transition hover:bg-white/5 hover:text-cream/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+              className="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] text-cream/65 transition hover:bg-white/5 hover:text-cream/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
             >
               <RefreshIcon className="h-4 w-4" />
               Сгенерировать повторно
@@ -109,7 +113,7 @@ export function CardModal({
 
           {toast ? (
             <div
-              className="pointer-events-none absolute bottom-14 left-1/2 z-20 -translate-x-1/2 rounded-full border border-gold/30 bg-[#200045]/95 px-4 py-2 text-[13px] text-cream shadow-lg backdrop-blur-md animate-toast-in"
+              className="pointer-events-none absolute bottom-12 left-1/2 z-20 -translate-x-1/2 rounded-full border border-gold/30 bg-[#200045]/95 px-4 py-2 text-[13px] text-cream shadow-lg animate-toast-in"
               aria-live="polite"
             >
               {toast}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 type ChristmasTreeProps = {
   lit: boolean;
   onToggle: () => void;
@@ -34,6 +36,19 @@ export function ChristmasTree({
   onToggle,
   className = "",
 }: ChristmasTreeProps) {
+  const [showSpark, setShowSpark] = useState(!lit);
+
+  useEffect(() => {
+    if (lit) {
+      setShowSpark(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setShowSpark(true);
+    }, 750);
+    return () => window.clearTimeout(timer);
+  }, [lit]);
+
   return (
     <button
       type="button"
@@ -42,17 +57,17 @@ export function ChristmasTree({
       aria-label={lit ? "Выключить гирлянду" : "Зажечь гирлянду"}
       className={`group relative block h-full w-full cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-none ${className}`}
     >
-    {/* Выключенная ёлка */}
+      {/* Выключенная ёлка */}
       <img
         src="/tree-off.png"
         alt=""
         draggable={false}
         style={{
           opacity: lit ? 0 : 1,
-          transform: "scale(0.97)",
+          transform: "scale(0.98)",
         }}
         className={`pointer-events-none block h-full w-full select-none object-contain transition-opacity duration-500 ease-in-out ${
-          lit ? "delay-300" : "delay-0"
+          lit ? "delay-200" : "delay-0"
         }`}
       />
 
@@ -61,16 +76,14 @@ export function ChristmasTree({
         src="/tree-on.png"
         alt=""
         draggable={false}
-        style={{
-          opacity: lit ? 1 : 0,
-        }}
+        style={{ opacity: lit ? 1 : 0 }}
         className={`pointer-events-none absolute inset-0 block h-full w-full select-none object-contain transition-opacity duration-500 ease-in-out ${
-          lit ? "delay-0" : "delay-300"
+          lit ? "delay-0" : "delay-200"
         }`}
       />
 
-      {/* Мягкая искорка, пока гирлянда выключена */}
-      {!lit ? (
+      {/* Огонёк появляется только после полного затухания гирлянды */}
+      {showSpark ? (
         <svg
           viewBox="0 0 1024 1535"
           preserveAspectRatio="none"
