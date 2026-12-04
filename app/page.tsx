@@ -111,7 +111,8 @@ function HomeContent() {
       <Stars />
       <Snowfall boost={treeLit} />
 
-      <div className="pointer-events-auto fixed bottom-[6vh] right-[0%] z-30 aspect-[1024/1535] h-[70svh] sm:bottom-[6vh] sm:right-[9vw] sm:h-[82svh] sm:max-h-[880px]">
+      {/* Ёлка: на мобилке опущена ниже и сдвинута правее, чтобы не лезть на кнопки */}
+      <div className="pointer-events-auto fixed bottom-[2vh] right-[-4%] z-[15] aspect-[1024/1535] h-[54svh] sm:bottom-[6vh] sm:right-[9vw] sm:z-30 sm:h-[82svh] sm:max-h-[880px]">
         <ChristmasTree
           lit={treeLit}
           onToggle={() => setTreeLit((value) => !value)}
@@ -121,19 +122,18 @@ function HomeContent() {
 
       <Snowdrifts />
 
-      <div className="relative z-20 flex min-h-[100svh] w-full flex-col px-5 pb-28 pt-12 sm:px-0 sm:pb-0 sm:pt-0">
-        {/* Левая область от левого края до ёлки */}
+      {/* Контент с логотипом и кнопками: pointer-events-none на обёртке, auto только на кнопках */}
+      <div className="pointer-events-none relative z-20 flex min-h-[100svh] w-full flex-col px-5 pb-28 pt-10 sm:px-0 sm:pb-0 sm:pt-0">
         <section className="flex w-full flex-col items-center sm:h-[59svh] sm:w-[60vw] sm:justify-between sm:px-[4vw] sm:pt-[7vh]">
           <h1 className="logo-outline whitespace-nowrap text-center text-[clamp(3.1rem,8.4vw,8.5rem)] leading-none tracking-[0.01em]">
             Warmswap
           </h1>
 
-          {/* Кнопки ровно посередине между логотипом и сугробами */}
-          <div className="my-auto mt-12 flex w-full flex-col items-start gap-4 sm:my-auto sm:items-center sm:gap-5">
+          <div className="pointer-events-auto mt-8 flex w-full flex-col items-center gap-3.5 sm:my-auto sm:gap-5">
             <button
               type="button"
               onClick={() => void generate("self")}
-              className="group relative flex h-14 w-[240px] max-w-full items-center justify-center rounded-full border-[1.5px] border-[#FFD310] bg-[#FFD310]/[0.08] px-6 text-[15px] font-medium text-[#FFD310] backdrop-blur-md transition duration-300 hover:bg-[#FFD310]/[0.14] hover:shadow-[0_0_40px_-12px_rgba(255,211,16,0.75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]/70 active:scale-[0.995] sm:h-[66px] sm:w-[350px] sm:text-[18px]"
+              className="group relative flex h-13 w-[250px] max-w-full items-center justify-center rounded-full border-[1.5px] border-[#FFD310] bg-[#2D1054]/90 px-6 text-[15px] font-medium text-[#FFD310] transition duration-200 hover:bg-[#3A166A] hover:shadow-[0_0_32px_-10px_rgba(255,211,16,0.75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]/70 active:scale-[0.99] sm:h-[66px] sm:w-[350px] sm:text-[18px]"
             >
               <span className="relative z-10">Получить открытку</span>
             </button>
@@ -141,7 +141,7 @@ function HomeContent() {
             <button
               type="button"
               onClick={() => setModal({ kind: "send" })}
-              className="flex h-14 w-[240px] max-w-full items-center justify-center rounded-full border-[1.5px] border-[#FFD310] bg-white/[0.04] px-6 text-[15px] font-medium text-white backdrop-blur-md transition duration-300 hover:bg-white/[0.08] hover:shadow-[0_0_40px_-14px_rgba(255,255,255,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]/70 active:scale-[0.995] sm:h-[66px] sm:w-[350px] sm:text-[18px]"
+              className="flex h-13 w-[250px] max-w-full items-center justify-center rounded-full border-[1.5px] border-[#FFD310] bg-[#280B4D]/90 px-6 text-[15px] font-medium text-white transition duration-200 hover:bg-[#351163] hover:shadow-[0_0_32px_-12px_rgba(255,255,255,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]/70 active:scale-[0.99] sm:h-[66px] sm:w-[350px] sm:text-[18px]"
             >
               Отправить открытку
             </button>
@@ -152,7 +152,7 @@ function HomeContent() {
       <button
         type="button"
         onClick={() => setModal({ kind: "support" })}
-        className="fixed bottom-5 left-1/2 z-30 inline-flex -translate-x-1/2 items-center justify-center rounded-full border border-[#200045] bg-white px-6 py-2.5 text-[13px] font-medium text-[#200045] shadow-[0_12px_30px_-12px_rgba(0,0,0,0.55)] transition hover:scale-[1.02] hover:shadow-[0_16px_34px_-12px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310] active:scale-[0.99] sm:bottom-6 sm:left-6 sm:translate-x-0 sm:px-6 sm:py-3 sm:text-sm"
+        className="fixed bottom-5 left-1/2 z-30 inline-flex -translate-x-1/2 items-center justify-center rounded-full border border-[#200045] bg-white px-6 py-2.5 text-[13px] font-medium text-[#200045] shadow-[0_12px_30px_-12px_rgba(0,0,0,0.55)] transition hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310] active:scale-[0.99] sm:bottom-6 sm:left-6 sm:translate-x-0 sm:px-6 sm:py-3 sm:text-sm"
       >
         Поддержать проект
       </button>
