@@ -18,6 +18,8 @@ export function Snowfall({ boost = false }: SnowfallProps) {
     if (!ctx) return;
 
     let animationId = 0;
+    let lastTime = 0;
+    const frameInterval = 1000 / 30;
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
@@ -27,16 +29,20 @@ export function Snowfall({ boost = false }: SnowfallProps) {
     };
     window.addEventListener("resize", onResize);
 
-    const flakes = Array.from({ length: 65 }, () => ({
+    const flakes = Array.from({ length: 55 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 1.2 + Math.random() * 2.2,
-      speed: 0.45 + Math.random() * 0.85,
-      drift: (Math.random() - 0.5) * 0.35,
+      r: 1.2 + Math.random() * 2.1,
+      speed: 0.9 + Math.random() * 1.6,
+      drift: (Math.random() - 0.5) * 0.6,
       alpha: 0.35 + Math.random() * 0.5,
     }));
 
-    const render = () => {
+    const render = (now: number) => {
+      animationId = requestAnimationFrame(render);
+      if (now - lastTime < frameInterval) return;
+      lastTime = now;
+
       ctx.clearRect(0, 0, width, height);
       const mult = boostRef.current ? 1.5 : 1;
 
@@ -56,11 +62,9 @@ export function Snowfall({ boost = false }: SnowfallProps) {
         ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
         ctx.fill();
       }
-
-      animationId = requestAnimationFrame(render);
     };
 
-    render();
+    animationId = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(animationId);

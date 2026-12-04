@@ -45,7 +45,7 @@ export function ChristmasTree({
     }
     const timer = window.setTimeout(() => {
       setShowSpark(true);
-    }, 750);
+    }, 1100);
     return () => window.clearTimeout(timer);
   }, [lit]);
 
@@ -66,7 +66,7 @@ export function ChristmasTree({
           opacity: lit ? 0 : 1,
           transform: "scale(0.98)",
         }}
-        className={`pointer-events-none block h-full w-full select-none object-contain transition-opacity duration-500 ease-in-out ${
+        className={`pointer-events-none block h-full w-full select-none object-contain will-change-[opacity] transition-opacity duration-500 ease-in-out ${
           lit ? "delay-200" : "delay-0"
         }`}
       />
@@ -77,17 +77,17 @@ export function ChristmasTree({
         alt=""
         draggable={false}
         style={{ opacity: lit ? 1 : 0 }}
-        className={`pointer-events-none absolute inset-0 block h-full w-full select-none object-contain transition-opacity duration-500 ease-in-out ${
+        className={`pointer-events-none absolute inset-0 block h-full w-full select-none object-contain will-change-[opacity] transition-opacity duration-500 ease-in-out ${
           lit ? "delay-0" : "delay-200"
         }`}
       />
 
-      {/* Огонёк появляется только после полного затухания гирлянды */}
+      {/* Огонёк запускается строго после полного затухания гирлянды */}
       {showSpark ? (
         <svg
           viewBox="0 0 1024 1535"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible motion-reduce:hidden"
+          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible animate-fade-in motion-reduce:hidden"
           aria-hidden="true"
         >
           <g>
