@@ -197,10 +197,187 @@ async function generateWithGroq(
   }
 }
 
+async function generateWithCloudflare(
+  toName: string,
+  outerSignal: AbortSignal,
+): Promise<string | null> {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !token) return null;
+
+  const userPrompt = toName
+    ? `Имя получателя: ${toName}. Напиши пожелание для этого человека.`
+    : "Получатель — близкий человек, без имени.";
+  const textPrompt = `${SYSTEM_PROMPT}\n\n${userPrompt}`;
+
+  try {
+    const signal = combineSignals([outerSignal, AbortSignal.timeout(20_000)]);
+    const res = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messages: [{ role: "user", content: textPrompt }],
+          max_tokens: 200,
+          temperature: 0.9,
+        }),
+        cache: "no-store",
+        signal,
+      },
+    );
+
+    if (!res.ok) {
+      console.error(
+        "Cloudflare text error",
+        res.status,
+        await res.text().catch(() => ""),
+      );
+      return null;
+    }
+
+    const data = (await res.json()) as { result?: { response?: string } };
+    const text = data.result?.response?.trim();
+    if (!text) return null;
+    const wish = cleanWish(text);
+    return containsBannedWish(wish) ? null : wish;
+  } catch (error) {
+    console.error("Cloudflare text request failed", error);
+    return null;
+  }
+}
+
+async function generateWithYandex(
+  toName: string,
+  outerSignal: AbortSignal,
+): Promise<string | null> {
+  const folderId = process.env.YANDEX_FOLDER_ID;
+  const apiKey = process.env.YANDEX_API_KEY;
+  if (!folderId || !apiKey) return null;
+
+  const userPrompt = toName
+    ? `Имя получателя: ${toName}. Напиши пожелание для этого человека.`
+    : "Получатель — близкий человек, без имени.";
+  const textPrompt = `${SYSTEM_PROMPT}\n\n${userPrompt}`;
+
+  try {
+    const signal = combineSignals([outerSignal, AbortSignal.timeout(20_000)]);
+    const res = await fetch(
+      "https://llm.api.cloud.yandex.net/foundationModels/v1/completion",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Api-Key ${apiKey}`,
+          "x-folder-id": folderId,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          modelUri: `gpt://${folderId}/yandexgpt/latest`,
+          completionOptions: {
+            stream: false,
+            temperature: 0.85,
+            maxTokens: "250",
+          },
+          messages: [{ role: "user", text: textPrompt }],
+        }),
+        cache: "no-store",
+        signal,
+      },
+    );
+
+    if (!res.ok) {
+      console.error(
+        "Yandex text error",
+        res.status,
+        await res.text().catch(() => ""),
+      );
+      return null;
+    }
+
+    const data = (await res.json()) as {
+      result?: { alternatives?: Array<{ message?: { text?: string } }> };
+    };
+    const text = data.result?.alternatives?.[0]?.message?.text?.trim();
+    if (!text) return null;
+    const wish = cleanWish(text);
+    return containsBannedWish(wish) ? null : wish;
+  } catch (error) {
+    console.error("Yandex text request failed", error);
+    return null;
+  }
+}
+
+async function generateWithHuggingFace(
+  toName: string,
+  outerSignal: AbortSignal,
+): Promise<string | null> {
+  const key = process.env.HF_TOKEN;
+  if (!key) return null;
+
+  // Gemini / OpenRouter take precedence for text when configured.
+  if (process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY) return null;
+
+  const userPrompt = toName
+    ? `Имя получателя: ${toName}. Напиши пожелание для этого человека.`
+    : "Получатель — близкий человек, без имени.";
+  const textPrompt = `${SYSTEM_PROMPT}\n\n${userPrompt}`;
+
+  try {
+    const signal = combineSignals([outerSignal, AbortSignal.timeout(20_000)]);
+    const res = await fetch("https://router.huggingface.co/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "Qwen/Qwen2.5-72B-Instruct",
+        messages: [{ role: "user", content: textPrompt }],
+        max_tokens: 180,
+        temperature: 0.9,
+      }),
+      cache: "no-store",
+      signal,
+    });
+
+    if (!res.ok) {
+      console.error(
+        "Hugging Face text error",
+        res.status,
+        await res.text().catch(() => ""),
+      );
+      return null;
+    }
+
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const text = data.choices?.[0]?.message?.content?.trim();
+    if (!text) return null;
+    const wish = cleanWish(text);
+    return containsBannedWish(wish) ? null : wish;
+  } catch (error) {
+    console.error("Hugging Face text request failed", error);
+    return null;
+  }
+}
+
 async function generateText(
   toName: string,
   signal: AbortSignal,
 ): Promise<string> {
+  const cloudflare = await generateWithCloudflare(toName, signal);
+  if (cloudflare) return cloudflare;
+
+  const yandex = await generateWithYandex(toName, signal);
+  if (yandex) return yandex;
+
+  const huggingFace = await generateWithHuggingFace(toName, signal);
+  if (huggingFace) return huggingFace;
+
   const gemini = await generateWithGemini(toName, signal);
   if (gemini) return gemini;
 
@@ -294,12 +471,206 @@ async function optimizeImage(buffer: Buffer): Promise<Buffer | null> {
   }
 }
 
+async function fetchCloudflareImage(
+  prompt: string,
+  outerSignal: AbortSignal,
+): Promise<{ imageUrl: string }> {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !token) {
+    throw new Error("Cloudflare Workers AI is not configured");
+  }
+
+  const signal = combineSignals([outerSignal, AbortSignal.timeout(30_000)]);
+  const res = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ prompt, num_steps: 4 }),
+      cache: "no-store",
+      signal,
+    },
+  );
+
+  if (!res.ok) {
+    throw new Error(`Cloudflare image responded with ${res.status}`);
+  }
+
+  const contentType = res.headers.get("content-type") ?? "";
+
+  if (contentType.includes("application/json")) {
+    const data = (await res.json()) as { result?: { image?: string } };
+    const base64 = data.result?.image?.trim();
+    if (!base64) throw new Error("Cloudflare returned no image");
+    return { imageUrl: `data:image/png;base64,${base64}` };
+  }
+
+  const buffer = Buffer.from(await res.arrayBuffer());
+  if (buffer.length < 1_000) {
+    throw new Error("Cloudflare returned an empty image");
+  }
+
+  const mime = contentType.split(";")[0].trim() || "image/png";
+  return { imageUrl: `data:${mime};base64,${buffer.toString("base64")}` };
+}
+
+async function fetchYandexImage(
+  prompt: string,
+  seed: number,
+  outerSignal: AbortSignal,
+): Promise<{ imageUrl: string }> {
+  const folderId = process.env.YANDEX_FOLDER_ID;
+  const apiKey = process.env.YANDEX_API_KEY;
+  if (!folderId || !apiKey) {
+    throw new Error("Yandex Cloud is not configured");
+  }
+
+  const res = await fetch(
+    "https://llm.api.cloud.yandex.net/foundationModels/v1/imageGenerationAsync",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Api-Key ${apiKey}`,
+        "x-folder-id": folderId,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        modelUri: `art://${folderId}/yandex-art/latest`,
+        generationOptions: {
+          seed: String(seed),
+          aspectRatio: { widthRatio: "3", heightRatio: "4" },
+        },
+        messages: [{ weight: "1", text: prompt }],
+      }),
+      cache: "no-store",
+      signal: combineSignals([outerSignal, AbortSignal.timeout(20_000)]),
+    },
+  );
+
+  if (!res.ok) {
+    throw new Error(`Yandex image responded with ${res.status}`);
+  }
+
+  const data = (await res.json()) as { id?: string };
+  const operationId = data.id;
+  if (!operationId) throw new Error("Yandex returned no operation id");
+
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    if (outerSignal.aborted) {
+      throw new Error("Yandex image request was aborted");
+    }
+
+    const opRes = await fetch(
+      `https://operation.api.cloud.yandex.net/operations/${operationId}`,
+      {
+        headers: { Authorization: `Api-Key ${apiKey}` },
+        cache: "no-store",
+        signal: outerSignal,
+      },
+    );
+
+    if (!opRes.ok) {
+      throw new Error(`Yandex operation responded with ${opRes.status}`);
+    }
+
+    const op = (await opRes.json()) as {
+      done?: boolean;
+      response?: { image?: string };
+    };
+
+    if (op.done) {
+      const image = op.response?.image;
+      if (!image) throw new Error("Yandex returned no image");
+      return { imageUrl: `data:image/jpeg;base64,${image}` };
+    }
+  }
+
+  throw new Error("Yandex image generation timed out");
+}
+
+async function fetchHuggingFaceImage(
+  prompt: string,
+  outerSignal: AbortSignal,
+): Promise<RemoteImage> {
+  const key = process.env.HF_TOKEN;
+  if (!key) throw new Error("Hugging Face token is not configured");
+
+  const signal = combineSignals([outerSignal, AbortSignal.timeout(30_000)]);
+  const res = await fetch(
+    "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ inputs: prompt }),
+      cache: "no-store",
+      signal,
+    },
+  );
+
+  if (!res.ok) {
+    throw new Error(`Hugging Face image responded with ${res.status}`);
+  }
+
+  const contentType = res.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("image/")) {
+    throw new Error(
+      `Hugging Face returned non-image content: ${contentType}`,
+    );
+  }
+
+  const buffer = Buffer.from(await res.arrayBuffer());
+  if (buffer.length < 1_000) {
+    throw new Error("Hugging Face returned an empty image");
+  }
+
+  return { buffer, mime: contentType.split(";")[0].trim() || "image/png" };
+}
+
 async function generateImage(signal: AbortSignal): Promise<{
   imageUrl: string;
   seed: number;
 }> {
   const seed = Math.floor(Math.random() * 1_000_000_000);
   const prompt = buildImagePrompt();
+
+  if (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN) {
+    try {
+      const remote = await fetchCloudflareImage(prompt, signal);
+      return { imageUrl: remote.imageUrl, seed };
+    } catch (error) {
+      console.error("Cloudflare image generation failed", error);
+    }
+  }
+
+  if (process.env.YANDEX_FOLDER_ID && process.env.YANDEX_API_KEY) {
+    try {
+      const remote = await fetchYandexImage(prompt, seed, signal);
+      return { imageUrl: remote.imageUrl, seed };
+    } catch (error) {
+      console.error("Yandex image generation failed", error);
+    }
+  }
+
+  if (process.env.HF_TOKEN) {
+    try {
+      const remote = await fetchHuggingFaceImage(prompt, signal);
+      const imageUrl = `data:${remote.mime};base64,${remote.buffer.toString(
+        "base64",
+      )}`;
+      return { imageUrl, seed };
+    } catch (error) {
+      console.error("Hugging Face image generation failed", error);
+    }
+  }
+
   const sources = POLLINATIONS_TOKEN ? [true, false] : [false, false];
 
   for (let attempt = 0; attempt < sources.length; attempt += 1) {
