@@ -588,13 +588,14 @@ async function fetchYandexImage(
       headers: {
         Authorization: `Api-Key ${apiKey}`,
         "x-folder-id": folderId,
+        "x-data-logging-enabled": "true",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        modelUri: `art://${folderId}/yandex-art-2.0/latest`,
+        modelUri: `art://${folderId}/aliceai-image-art-3.0/latest`,
         generationOptions: {
-          seed: String(seed),
-          aspectRatio: { widthRatio: "3", heightRatio: "4" },
+          seed: Number(seed),
+          aspectRatio: { widthRatio: 3, heightRatio: 4 },
         },
         messages: [{ weight: "1", text: yandexPrompt }],
       }),
