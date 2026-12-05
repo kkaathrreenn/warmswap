@@ -51,11 +51,82 @@ export function decodeCardFromParam(param: string): CardData | null {
   }
 }
 
+type StoredCardResponse = {
+  imageUrl?: unknown;
+  text?: unknown;
+  to?: unknown;
+  from?: unknown;
+  toName?: unknown;
+  fromName?: unknown;
+  seed?: unknown;
+  createdAt?: unknown;
+};
+
+function storedCardToCardData(data: StoredCardResponse): CardData | null {
+  if (typeof data.imageUrl !== "string" || !data.imageUrl) return null;
+  if (typeof data.text !== "string" || !data.text.trim()) return null;
+
+  const to =
+    typeof data.to === "string" && data.to.trim()
+      ? data.to.trim()
+      : typeof data.toName === "string" && data.toName.trim()
+        ? data.toName.trim()
+        : undefined;
+  const from =
+    typeof data.from === "string" && data.from.trim()
+      ? data.from.trim()
+      : typeof data.fromName === "string" && data.fromName.trim()
+        ? data.fromName.trim()
+        : undefined;
+
+  return {
+    text: data.text,
+    imageUrl: data.imageUrl,
+    toName: to,
+    fromName: from,
+    seed: typeof data.seed === "number" ? data.seed : undefined,
+    createdAt:
+      typeof data.createdAt === "number" ? data.createdAt : undefined,
+  };
+}
+
+async function saveCardToServer(card: CardData): Promise<string | null> {
+  try {
+    const res = await fetch("/api/cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        imageUrl: card.imageUrl,
+        text: card.text,
+        to: card.toName,
+        from: card.fromName,
+        seed: card.seed,
+      }),
+    });
+
+    if (!res.ok) return null;
+
+    const data = (await res.json()) as { id?: unknown };
+    if (typeof data.id !== "string" || !/^[a-z0-9]{8}$/.test(data.id)) {
+      return null;
+    }
+    return data.id;
+  } catch {
+    return null;
+  }
+}
+
 export async function createShareUrl(card: CardData): Promise<string> {
   const origin = window.location.origin;
 
-  // Prefer compact KV-backed links when the app has storage configured.
-  // Fall back to a self-contained URL if KV is unavailable.
+  // Preferred: a short persistent link that returns the exact generated
+  // picture (base64 data URL) and text saved on the server.
+  const storedId = await saveCardToServer(card);
+  if (storedId) {
+    return `${origin}/?card=${storedId}`;
+  }
+
+  // Legacy compact KV-backed links when KV is configured.
   try {
     const res = await fetch("/api/share", {
       method: "POST",
@@ -81,6 +152,25 @@ export async function createShareUrl(card: CardData): Promise<string> {
 export async function loadSharedCard(
   searchParams: URLSearchParams,
 ): Promise<CardData | null> {
+  const cardParam = searchParams.get("card");
+
+  // New short links: /?card=abcdef12 -> fetch the exact saved picture + text.
+  if (cardParam && /^[a-z0-9]{8}$/.test(cardParam)) {
+    try {
+      const res = await fetch(`/api/cards/${encodeURIComponent(cardParam)}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const stored = storedCardToCardData(
+          (await res.json()) as StoredCardResponse,
+        );
+        if (stored) return stored;
+      }
+    } catch {
+      // Fall through to legacy formats below.
+    }
+  }
+
   const id = searchParams.get("id");
   if (id && /^[a-f0-9]{16,32}$/.test(id)) {
     try {
@@ -96,7 +186,6 @@ export async function loadSharedCard(
     }
   }
 
-  const cardParam = searchParams.get("card");
   if (cardParam) {
     return decodeCardFromParam(cardParam);
   }

@@ -6,7 +6,25 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const SYSTEM_PROMPT = `Напиши короткое, тёплое, поэтичное пожелание на русском языке: строго 2 коротких предложения, до 150 символов, чтобы идеально поместилось на открытку. Про свет, уют, спокойствие, людей рядом и тихо сбывающиеся мечты. Категорически запрещено упоминать Новый год, 2027 год, любые другие даты и праздники, писать «С Новым годом», «В новом году», «С праздником». Без банальных стишков, канцелярита и штампов вроде «счастья и здоровья». Если передано имя получателя — органично обратись по имени. Верни только текст пожелания, без кавычек, заголовков и пояснений.`;
+const SYSTEM_PROMPT = `Напиши короткое, искреннее и живое пожелание на русском языке: строго 2 коротких предложения, до 130 символов, чтобы оно идеально поместилось на открытку. Раскрой предложенный зимний или душевный мотив своими словами, не копируй готовые формулировки. Категорически запрещено упоминать Новый год, 2027 год, любые другие даты и праздники, писать «С Новым годом», «В новом году», «С праздником». Без банальных стишков, канцелярита, штампов вроде «счастья и здоровья» и без фраз «тёплый свет» и «тихо сбываются мечты». Если передано имя получателя — органично обратись по имени. Верни только текст пожелания, без кавычек, заголовков и пояснений.`;
+
+const WISH_MOTIVES = [
+  "аромат мандаринов и свежей хвои",
+  "вечер под пледом с горячим какао",
+  "смех близких за общим столом",
+  "неожиданные добрые сюрпризы",
+  "смелые мечты и вдохновение",
+  "уютный свет гирлянд",
+  "звонкий хруст снега под ногами",
+  "новые путешествия и открытия",
+  "спокойствие и гармония в душе",
+  "тепло объятий",
+  "чудеса в обычных днях",
+  "вера в себя",
+  "уютные зимние прогулки",
+  "искренние разговоры до утра",
+  "маленькие радости каждый день",
+];
 
 const WATERCOLOR_STYLE =
   "traditional hand-painted watercolor illustration on textured white cold-press watercolor paper, airy light composition with plenty of white paper negative space, soft wet-on-wet watercolor washes, delicate fine brush details, soft watercolor edges fading gently into white paper background, winter nature aesthetic, no digital 3D look, strictly no text, no watermark, no signature, no letters";
@@ -39,7 +57,9 @@ function containsBannedWish(text: string): boolean {
     /\bнов\w*\s+год(?:а|у|ом|е)?\b/i.test(text) ||
     /с\s+праздником/i.test(text) ||
     /праздник/i.test(text) ||
-    /\b(19|20)\d{2}\b/.test(text)
+    /\b(19|20)\d{2}\b/.test(text) ||
+    /т[её]пл\w*\s+свет/i.test(text) ||
+    /тихо\s+сбыва\w*\s+мечт/i.test(text)
   );
 }
 
@@ -73,6 +93,13 @@ function cleanWish(raw: string): string {
   return text;
 }
 
+function buildUserPrompt(toName: string, motif: string): string {
+  const recipient = toName
+    ? `Имя получателя: ${toName}. Органично обратись к этому человеку по имени.`
+    : "Получатель — близкий человек, имя не указано.";
+  return `Мотив для этого пожелания: ${motif}. ${recipient}`;
+}
+
 function combineSignals(signals: AbortSignal[]): AbortSignal {
   const controller = new AbortController();
   for (const signal of signals) {
@@ -89,14 +116,13 @@ function combineSignals(signals: AbortSignal[]): AbortSignal {
 
 async function generateWithGemini(
   toName: string,
+  motif: string,
   outerSignal: AbortSignal,
 ): Promise<string | null> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
 
-  const userPrompt = toName
-    ? `Имя получателя: ${toName}. Напиши пожелание для этого человека.`
-    : "Получатель — близкий человек, без имени.";
+  const userPrompt = buildUserPrompt(toName, motif);
 
   try {
     const signal = combineSignals([outerSignal, AbortSignal.timeout(15_000)]);
@@ -149,14 +175,13 @@ async function generateWithGemini(
 
 async function generateWithGroq(
   toName: string,
+  motif: string,
   outerSignal: AbortSignal,
 ): Promise<string | null> {
   const key = process.env.GROQ_API_KEY;
   if (!key) return null;
 
-  const userPrompt = toName
-    ? `Имя получателя: ${toName}. Напиши пожелание для этого человека.`
-    : "Получатель — близкий человек, без имени.";
+  const userPrompt = buildUserPrompt(toName, motif);
 
   try {
     const signal = combineSignals([outerSignal, AbortSignal.timeout(15_000)]);
@@ -199,15 +224,14 @@ async function generateWithGroq(
 
 async function generateWithCloudflare(
   toName: string,
+  motif: string,
   outerSignal: AbortSignal,
 ): Promise<string | null> {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!accountId || !token) return null;
 
-  const userPrompt = toName
-    ? `Имя получателя: ${toName}. Напиши пожелание для этого человека.`
-    : "Получатель — близкий человек, без имени.";
+  const userPrompt = buildUserPrompt(toName, motif);
   const textPrompt = `${SYSTEM_PROMPT}\n\n${userPrompt}`;
 
   try {
@@ -222,6 +246,7 @@ async function generateWithCloudflare(
         },
         body: JSON.stringify({
           messages: [{ role: "user", content: textPrompt }],
+          temperature: 1.0,
         }),
         cache: "no-store",
         signal,
@@ -250,15 +275,14 @@ async function generateWithCloudflare(
 
 async function generateWithYandex(
   toName: string,
+  motif: string,
   outerSignal: AbortSignal,
 ): Promise<string | null> {
   const folderId = process.env.YANDEX_FOLDER_ID;
   const apiKey = process.env.YANDEX_API_KEY;
   if (!folderId || !apiKey) return null;
 
-  const userPrompt = toName
-    ? `Имя получателя: ${toName}. Напиши пожелание для этого человека.`
-    : "Получатель — близкий человек, без имени.";
+  const userPrompt = buildUserPrompt(toName, motif);
   const textPrompt = `${SYSTEM_PROMPT}\n\n${userPrompt}`;
 
   try {
@@ -276,7 +300,7 @@ async function generateWithYandex(
           modelUri: `gpt://${folderId}/yandexgpt/latest`,
           completionOptions: {
             stream: false,
-            temperature: 0.85,
+            temperature: 1.0,
             maxTokens: "250",
           },
           messages: [{ role: "user", text: textPrompt }],
@@ -310,6 +334,7 @@ async function generateWithYandex(
 
 async function generateWithHuggingFace(
   toName: string,
+  motif: string,
   outerSignal: AbortSignal,
 ): Promise<string | null> {
   const key = process.env.HF_TOKEN;
@@ -318,9 +343,7 @@ async function generateWithHuggingFace(
   // Gemini / OpenRouter take precedence for text when configured.
   if (process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY) return null;
 
-  const userPrompt = toName
-    ? `Имя получателя: ${toName}. Напиши пожелание для этого человека.`
-    : "Получатель — близкий человек, без имени.";
+  const userPrompt = buildUserPrompt(toName, motif);
   const textPrompt = `${SYSTEM_PROMPT}\n\n${userPrompt}`;
 
   try {
@@ -367,19 +390,22 @@ async function generateText(
   toName: string,
   signal: AbortSignal,
 ): Promise<string> {
-  const cloudflare = await generateWithCloudflare(toName, signal);
+  const motif =
+    WISH_MOTIVES[Math.floor(Math.random() * WISH_MOTIVES.length)];
+
+  const cloudflare = await generateWithCloudflare(toName, motif, signal);
   if (cloudflare) return cloudflare;
 
-  const yandex = await generateWithYandex(toName, signal);
+  const yandex = await generateWithYandex(toName, motif, signal);
   if (yandex) return yandex;
 
-  const huggingFace = await generateWithHuggingFace(toName, signal);
+  const huggingFace = await generateWithHuggingFace(toName, motif, signal);
   if (huggingFace) return huggingFace;
 
-  const gemini = await generateWithGemini(toName, signal);
+  const gemini = await generateWithGemini(toName, motif, signal);
   if (gemini) return gemini;
 
-  const groq = await generateWithGroq(toName, signal);
+  const groq = await generateWithGroq(toName, motif, signal);
   if (groq) return groq;
 
   return cleanWish(pickFallbackWish(toName));

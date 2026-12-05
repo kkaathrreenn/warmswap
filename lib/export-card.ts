@@ -15,24 +15,31 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function montserratStack(): string {
+let projectFontCache: string | null = null;
+
+function projectFontFamily(): string {
   if (typeof document === "undefined") {
     return '"Montserrat", sans-serif';
   }
-  const family = getComputedStyle(document.body)
-    .getPropertyValue("--font-montserrat")
-    .trim();
-  return family ? `${family}, "Montserrat", sans-serif` : '"Montserrat", sans-serif';
+
+  if (!projectFontCache) {
+    const family = getComputedStyle(document.body).fontFamily.trim();
+    projectFontCache = family || '"Montserrat", sans-serif';
+  }
+
+  return projectFontCache;
 }
 
 async function ensureFonts() {
   if (typeof document === "undefined" || !("fonts" in document)) return;
   try {
-    const stack = montserratStack();
+    // Wait for the project's self-hosted fonts before measuring or drawing any
+    // canvas text, otherwise the PNG silently falls back to a system font.
     await document.fonts.ready;
+    const stack = projectFontFamily();
     await Promise.all([
-      document.fonts.load(`600 36px ${stack}`),
-      document.fonts.load(`italic 600 32px ${stack}`),
+      document.fonts.load(`500 36px ${stack}`),
+      document.fonts.load(`italic 500 32px ${stack}`),
     ]);
     await document.fonts.ready;
   } catch {
@@ -102,7 +109,7 @@ function fitText(
   let lineHeight = fontSize * 1.45;
 
   while (fontSize >= 24) {
-    ctx.font = `600 ${fontSize}px ${montserratStack()}`;
+    ctx.font = `500 ${fontSize}px ${projectFontFamily()}`;
     lines = wrapText(ctx, text, maxWidth);
     lineHeight = fontSize * 1.45;
     if (lines.length * lineHeight <= maxHeight) break;
@@ -150,47 +157,44 @@ export async function exportCardAsPng(
 
   const showNames = mode !== "self" && Boolean(card.toName || card.fromName);
   if (showNames) {
-    const grad = ctx.createLinearGradient(0, 0, 0, 240);
-    grad.addColorStop(0, "rgba(11, 2, 24, 0.82)");
-    grad.addColorStop(0.55, "rgba(11, 2, 24, 0.28)");
-    grad.addColorStop(1, "rgba(11, 2, 24, 0)");
+    // #43127A is a dark plum, so use a soft white wash over the illustration
+    // instead of the old dark scrim; the names stay readable on every scene.
+    const grad = ctx.createLinearGradient(0, 0, 0, 250);
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.86)");
+    grad.addColorStop(0.55, "rgba(255, 255, 255, 0.4)");
+    grad.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, 240);
+    ctx.fillRect(0, 0, W, 250);
 
     ctx.textBaseline = "top";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 2;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#43127A";
 
-    let y = 42;
     const x = 48;
-    const labelFont = `italic 600 32px ${montserratStack()}`;
-    const valueFont = `italic 600 32px ${montserratStack()}`;
+    let y = 42;
+    const nameFont = `italic 500 32px ${projectFontFamily()}`;
+    const nameLineHeight = 32 * 1.45;
 
     const drawLine = (label: string, value: string) => {
-      ctx.font = labelFont;
-      ctx.fillStyle = "#FFD310";
+      ctx.font = nameFont;
       const labelText = `${label} `;
-      ctx.fillText(labelText, x, y);
       const labelWidth = ctx.measureText(labelText).width;
-      ctx.font = valueFont;
-      ctx.fillStyle = "#FFFFFF";
       const maxValueWidth = W - x - 48 - labelWidth;
       let display = value;
       while (display && ctx.measureText(display).width > maxValueWidth) {
-        display = `${display.slice(0, -1)}`;
+        display = display.slice(0, -1);
       }
-      if (display !== value) display = `${display.replace(/\s*\S*$/, "")}…`;
+      if (display !== value) {
+        display = `${display.replace(/\s*\S*$/, "").trim()}…`;
+      }
+
+      ctx.fillText(labelText, x, y);
       ctx.fillText(display, x + labelWidth, y);
-      y += 44;
+      y += nameLineHeight;
     };
 
     if (card.toName) drawLine("Кому:", card.toName);
     if (card.fromName) drawLine("От:", card.fromName);
-
-    ctx.shadowColor = "transparent";
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
   }
 
   ctx.fillStyle = "#FFFFFF";
@@ -199,7 +203,7 @@ export async function exportCardAsPng(
   const textPaddingX = 72;
   const textMaxWidth = W - textPaddingX * 2;
   const textMaxHeight = TEXT_H - 90;
-  ctx.font = '600 36px "Montserrat", sans-serif';
+  ctx.font = `500 36px ${projectFontFamily()}`;
   const { fontSize, lines, lineHeight } = fitText(
     ctx,
     card.text,
@@ -208,7 +212,7 @@ export async function exportCardAsPng(
   );
 
   ctx.fillStyle = "#200045";
-  ctx.font = `600 ${fontSize}px ${montserratStack()}`;
+  ctx.font = `500 ${fontSize}px ${projectFontFamily()}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
