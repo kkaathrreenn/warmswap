@@ -29,6 +29,12 @@ const WISH_MOTIVES = [
 const WATERCOLOR_STYLE =
   "traditional hand-painted watercolor illustration on textured white cold-press watercolor paper, airy light composition with plenty of white paper negative space, soft wet-on-wet watercolor washes, delicate fine brush details, soft watercolor edges fading gently into white paper background, winter nature aesthetic, no digital 3D look, strictly no text, no watermark, no signature, no letters";
 
+// YandexART 2.0 accepts prompts up to 500 characters; keep a small margin and
+// a compact style tail so the key watercolor keywords are never truncated.
+const YANDEX_PROMPT_LIMIT = 480;
+const YANDEX_WATERCOLOR_STYLE =
+  "delicate winter New Year watercolor illustration, hand-painted on white textured watercolor paper, airy light composition, soft wet-on-wet washes, fine brush details, winter nature aesthetic, strictly no text, no watermark, no letters";
+
 const WATERCOLOR_SCENES = [
   "a plump red-breasted bullfinch bird sitting on a snow-covered pine branch with pine needles and soft falling snowflakes, watercolor on white paper",
   "a small cozy wooden cabin nestled in deep snowy hills surrounded by tall snow-laden spruce trees under a soft twilight blue-indigo watercolor sky",
@@ -417,6 +423,21 @@ function buildImagePrompt(): string {
   return `${scene}, ${WATERCOLOR_STYLE}`;
 }
 
+function buildYandexImagePrompt(prompt: string): string {
+  const scene = prompt.includes(WATERCOLOR_STYLE)
+    ? prompt.slice(0, prompt.indexOf(WATERCOLOR_STYLE)).replace(/,\s*$/, "")
+    : prompt;
+  const suffix = `, ${YANDEX_WATERCOLOR_STYLE}`;
+  const room = Math.max(0, YANDEX_PROMPT_LIMIT - suffix.length);
+  const trimmedScene =
+    scene.length > room
+      ? scene.slice(0, room).replace(/\s+\S*$/, "").trim()
+      : scene;
+
+  // Hard limit for YandexART 2.0: never send more than 480 characters.
+  return `${trimmedScene}${suffix}`.slice(0, YANDEX_PROMPT_LIMIT);
+}
+
 type RemoteImage = { buffer: Buffer; mime: string };
 
 const POLLINATIONS_TOKEN =
@@ -558,6 +579,8 @@ async function fetchYandexImage(
     throw new Error("Yandex Cloud is not configured");
   }
 
+  const yandexPrompt = buildYandexImagePrompt(prompt);
+
   const res = await fetch(
     "https://llm.api.cloud.yandex.net/foundationModels/v1/imageGenerationAsync",
     {
@@ -568,12 +591,12 @@ async function fetchYandexImage(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        modelUri: `art://${folderId}/yandex-art/latest`,
+        modelUri: `art://${folderId}/yandex-art-2.0/latest`,
         generationOptions: {
           seed: String(seed),
           aspectRatio: { widthRatio: "3", heightRatio: "4" },
         },
-        messages: [{ weight: "1", text: prompt }],
+        messages: [{ weight: "1", text: yandexPrompt }],
       }),
       cache: "no-store",
       signal: combineSignals([outerSignal, AbortSignal.timeout(20_000)]),
