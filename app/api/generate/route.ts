@@ -568,9 +568,42 @@ async function fetchCloudflareImage(
   return { imageUrl: `data:${mime};base64,${buffer.toString("base64")}` };
 }
 
+type YandexResponseItem = {
+  type?: string;
+  result?: unknown;
+  image_base64?: unknown;
+  b64_json?: unknown;
+};
+
+function extractYandexBase64(data: unknown): string | null {
+  const output = (data as { output?: unknown } | null)?.output;
+  if (!Array.isArray(output)) return null;
+
+  const items = output as YandexResponseItem[];
+  const imageItem =
+    items.find((item) => item?.type === "image_generation_call") ??
+    items.find(
+      (item) =>
+        typeof item?.result === "string" ||
+        typeof item?.image_base64 === "string" ||
+        typeof item?.b64_json === "string",
+    );
+
+  if (!imageItem) return null;
+
+  for (const value of [
+    imageItem.result,
+    imageItem.image_base64,
+    imageItem.b64_json,
+  ]) {
+    if (typeof value === "string" && value.length > 0) return value;
+  }
+
+  return null;
+}
+
 async function fetchYandexImage(
   prompt: string,
-  seed: number,
   outerSignal: AbortSignal,
 ): Promise<{ imageUrl: string }> {
   const folderId = process.env.YANDEX_FOLDER_ID;
@@ -582,25 +615,21 @@ async function fetchYandexImage(
   const yandexPrompt = buildYandexImagePrompt(prompt);
 
   const res = await fetch(
-    "https://llm.api.cloud.yandex.net/foundationModels/v1/imageGenerationAsync",
+    "https://rest-assistant.api.cloud.yandex.net/v1/responses",
     {
       method: "POST",
       headers: {
         Authorization: `Api-Key ${apiKey}`,
         "x-folder-id": folderId,
-        "x-data-logging-enabled": "true",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        modelUri: `art://${folderId}/aliceai-image-art-3.0/latest`,
-        generationOptions: {
-          seed: Number(seed),
-          aspectRatio: { widthRatio: 3, heightRatio: 4 },
-        },
-        messages: [{ weight: "1", text: yandexPrompt }],
+        model: `art://${folderId}/aliceai-image-art-3.0/latest`,
+        input: yandexPrompt,
+        tools: [{ type: "image_generation" }],
       }),
       cache: "no-store",
-      signal: combineSignals([outerSignal, AbortSignal.timeout(20_000)]),
+      signal: combineSignals([outerSignal, AbortSignal.timeout(45_000)]),
     },
   );
 
@@ -609,52 +638,13 @@ async function fetchYandexImage(
     throw new Error(`Yandex image responded with ${res.status}: ${errText}`);
   }
 
-  const data = (await res.json()) as { id?: string };
-  const operationId = data.id;
-  if (!operationId) throw new Error("Yandex returned no operation id");
-
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
-    if (outerSignal.aborted) {
-      throw new Error("Yandex image request was aborted");
-    }
-
-    const opRes = await fetch(
-      `https://operation.api.cloud.yandex.net/operations/${operationId}`,
-      {
-        headers: { Authorization: `Api-Key ${apiKey}` },
-        cache: "no-store",
-        signal: outerSignal,
-      },
-    );
-
-    if (!opRes.ok) {
-      const errText = await opRes.text();
-      throw new Error(
-        `Yandex operation responded with ${opRes.status}: ${errText}`,
-      );
-    }
-
-    const op = (await opRes.json()) as {
-      done?: boolean;
-      error?: unknown;
-      response?: { image?: string; images?: string[] };
-    };
-
-    if (op.error) {
-      throw new Error(`Yandex operation error: ${JSON.stringify(op.error)}`);
-    }
-
-    if (op.done === true) {
-      const image = op.response?.image ?? op.response?.images?.[0];
-      if (!image) {
-        throw new Error(`Yandex returned no image: ${JSON.stringify(op)}`);
-      }
-      return { imageUrl: `data:image/jpeg;base64,${image}` };
-    }
+  const data = (await res.json()) as unknown;
+  const b64 = extractYandexBase64(data);
+  if (!b64) {
+    throw new Error(`Yandex returned no image: ${JSON.stringify(data)}`);
   }
 
-  throw new Error("Yandex image generation timed out");
+  return { imageUrl: `data:image/png;base64,${b64}` };
 }
 
 async function fetchHuggingFaceImage(
@@ -716,7 +706,7 @@ async function generateImage(signal: AbortSignal): Promise<{
 
   if (process.env.YANDEX_FOLDER_ID && process.env.YANDEX_API_KEY) {
     try {
-      const remote = await fetchYandexImage(prompt, seed, signal);
+      const remote = await fetchYandexImage(prompt, signal);
       return { imageUrl: remote.imageUrl, seed };
     } catch (error) {
       console.error("Yandex image generation failed", error);
