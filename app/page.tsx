@@ -112,7 +112,7 @@ function HomeContent() {
       <Snowfall boost={treeLit} />
 
       {/* Ёлка: на мобилке крупная, стоит справа на глубоком снегу */}
-      <div className="pointer-events-auto fixed bottom-[21svh] right-[-3%] z-[15] aspect-[1024/1535] h-[52svh] sm:bottom-[6vh] sm:right-[9vw] sm:z-30 sm:h-[82svh] sm:max-h-[880px]">
+      <div className="pointer-events-auto fixed bottom-[13svh] right-[-1%] z-[15] aspect-[1024/1535] h-[64svh] sm:bottom-[6vh] sm:right-[9vw] sm:z-30 sm:h-[82svh] sm:max-h-[880px]">
         <ChristmasTree
           lit={treeLit}
           onToggle={() => setTreeLit((value) => !value)}
@@ -133,7 +133,7 @@ function HomeContent() {
             <button
               type="button"
               onClick={() => void generate("self")}
-              className="group relative flex h-[48px] w-[220px] max-w-full items-center justify-center whitespace-nowrap rounded-full border-[1.5px] border-[#FFD310] bg-[#2D1054]/95 px-6 text-[14px] font-medium text-[#FFD310] transition duration-200 hover:bg-[#3A166A] hover:shadow-[0_0_32px_-10px_rgba(255,211,16,0.75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]/70 active:scale-[0.99] sm:h-[66px] sm:w-[350px] sm:text-[18px]"
+              className="group relative flex h-[48px] w-[228px] max-w-full items-center justify-center whitespace-nowrap rounded-full border-[1.5px] border-[#FFD310] bg-[#2D1054]/95 px-6 text-[15.5px] font-medium text-[#FFD310] transition duration-200 hover:bg-[#3A166A] hover:shadow-[0_0_32px_-10px_rgba(255,211,16,0.75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]/70 active:scale-[0.99] sm:h-[66px] sm:w-[350px] sm:text-[18px]"
             >
               <span className="relative z-10">Получить открытку</span>
             </button>
@@ -141,7 +141,7 @@ function HomeContent() {
             <button
               type="button"
               onClick={() => setModal({ kind: "send" })}
-              className="flex h-[48px] w-[220px] max-w-full items-center justify-center whitespace-nowrap rounded-full border-[1.5px] border-[#FFD310] bg-[#280B4D]/90 px-6 text-[14px] font-medium text-white transition duration-200 hover:bg-[#351163] hover:shadow-[0_0_32px_-12px_rgba(255,255,255,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]/70 active:scale-[0.99] sm:h-[66px] sm:w-[350px] sm:text-[18px]"
+              className="flex h-[48px] w-[228px] max-w-full items-center justify-center whitespace-nowrap rounded-full border-[1.5px] border-[#FFD310] bg-[#280B4D]/90 px-6 text-[15.5px] font-medium text-white transition duration-200 hover:bg-[#351163] hover:shadow-[0_0_32px_-12px_rgba(255,255,255,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]/70 active:scale-[0.99] sm:h-[66px] sm:w-[350px] sm:text-[18px]"
             >
               Отправить открытку
             </button>
