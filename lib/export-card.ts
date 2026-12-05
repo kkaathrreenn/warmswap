@@ -17,17 +17,89 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 let projectFontCache: string | null = null;
 
+function resolveCssVars(value: string): string {
+  if (typeof document === "undefined") return value;
+
+  let result = value.trim();
+  for (let pass = 0; pass < 3 && result.includes("var("); pass += 1) {
+    result = result.replace(
+      /var\(\s*(--[\w-]+)\s*(?:,\s*([^)]*))?\)/g,
+      (_match: string, name: string, fallback: string | undefined) => {
+        const resolved = getComputedStyle(document.documentElement)
+          .getPropertyValue(name)
+          .trim();
+        return resolved || fallback?.trim() || "";
+      },
+    );
+  }
+
+  return result.trim();
+}
+
+function loadedFontFamily(): string {
+  if (typeof document === "undefined" || !document.fonts) return "";
+
+  const fonts = Array.from(document.fonts);
+  const montserrat = fonts.find(
+    (font) => /montserrat/i.test(font.family) && font.status !== "error",
+  );
+  const loaded = fonts.find((font) => font.status === "loaded");
+  return (montserrat ?? loaded)?.family.trim() ?? "";
+}
+
 function projectFontFamily(): string {
   if (typeof document === "undefined") {
     return '"Montserrat", sans-serif';
   }
 
   if (!projectFontCache) {
-    const family = getComputedStyle(document.body).fontFamily.trim();
-    projectFontCache = family || '"Montserrat", sans-serif';
+    // Read the font from the actual postcard DOM, not from a CSS variable in
+    // ctx.font: canvas does not understand var(--font-*).
+    const source =
+      document.querySelector<HTMLElement>("[data-postcard-names] p") ??
+      document.querySelector<HTMLElement>("[data-postcard-names]") ??
+      document.querySelector<HTMLElement>(".postcard-wish") ??
+      document.querySelector<HTMLElement>("article") ??
+      document.body;
+
+    const computed = source ? getComputedStyle(source).fontFamily : "";
+    let family = resolveCssVars(computed);
+
+    if (!family || family.includes("var(")) {
+      family = loadedFontFamily();
+    }
+
+    if (!family || family.includes("var(")) {
+      family = '"Montserrat", sans-serif';
+    }
+
+    projectFontCache = family;
   }
 
   return projectFontCache;
+}
+
+function canvasFont(spec: string): string {
+  // Last line of defence: canvas silently ignores a font containing var().
+  return resolveCssVars(spec).replace(/var\([^)]*\)/g, '"Montserrat"');
+}
+
+function nameFontSpec(): { style: string; weight: string } {
+  if (typeof document === "undefined") {
+    return { style: "italic", weight: "600" };
+  }
+
+  const element =
+    document.querySelector<HTMLElement>("[data-postcard-names] p") ??
+    document.querySelector<HTMLElement>("[data-postcard-names]");
+
+  if (!element) return { style: "italic", weight: "600" };
+
+  const computed = getComputedStyle(element);
+  return {
+    style: computed.fontStyle === "italic" ? "italic" : "normal",
+    weight: computed.fontWeight || "600",
+  };
 }
 
 async function ensureFonts() {
@@ -36,10 +108,13 @@ async function ensureFonts() {
     // Wait for the project's self-hosted fonts before measuring or drawing any
     // canvas text, otherwise the PNG silently falls back to a system font.
     await document.fonts.ready;
+
     const stack = projectFontFamily();
+    const name = nameFontSpec();
+
     await Promise.all([
       document.fonts.load(`500 36px ${stack}`),
-      document.fonts.load(`italic 500 32px ${stack}`),
+      document.fonts.load(`${name.style} ${name.weight} 32px ${stack}`),
     ]);
     await document.fonts.ready;
   } catch {
@@ -109,7 +184,7 @@ function fitText(
   let lineHeight = fontSize * 1.45;
 
   while (fontSize >= 24) {
-    ctx.font = `500 ${fontSize}px ${projectFontFamily()}`;
+    ctx.font = canvasFont(`500 ${fontSize}px ${projectFontFamily()}`);
     lines = wrapText(ctx, text, maxWidth);
     lineHeight = fontSize * 1.45;
     if (lines.length * lineHeight <= maxHeight) break;
@@ -172,7 +247,10 @@ export async function exportCardAsPng(
 
     const x = 48;
     let y = 42;
-    const nameFont = `italic 500 32px ${projectFontFamily()}`;
+    const nameStyle = nameFontSpec();
+    const nameFont = canvasFont(
+      `${nameStyle.style} ${nameStyle.weight} 32px ${projectFontFamily()}`,
+    );
     const nameLineHeight = 32 * 1.45;
 
     const drawLine = (label: string, value: string) => {
@@ -203,7 +281,7 @@ export async function exportCardAsPng(
   const textPaddingX = 72;
   const textMaxWidth = W - textPaddingX * 2;
   const textMaxHeight = TEXT_H - 90;
-  ctx.font = `500 36px ${projectFontFamily()}`;
+  ctx.font = canvasFont(`500 36px ${projectFontFamily()}`);
   const { fontSize, lines, lineHeight } = fitText(
     ctx,
     card.text,
@@ -212,7 +290,7 @@ export async function exportCardAsPng(
   );
 
   ctx.fillStyle = "#200045";
-  ctx.font = `500 ${fontSize}px ${projectFontFamily()}`;
+  ctx.font = canvasFont(`500 ${fontSize}px ${projectFontFamily()}`);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 

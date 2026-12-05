@@ -42,7 +42,10 @@ export function Postcard({
         {showNames ? (
           <>
             <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0B0218]/85 via-[#0B0218]/35 to-transparent" />
-            <div className="absolute left-4 right-16 top-4 space-y-1.5 text-white">
+            <div
+              data-postcard-names
+              className="absolute left-4 right-16 top-4 space-y-1.5 text-white"
+            >
               {card.toName ? (
                 <p className="truncate text-[16px] font-semibold italic leading-snug drop-shadow-[0_1px_5px_rgba(0,0,0,0.7)] sm:text-[17px]">
                   <span className="text-[#FFD310]">Кому:</span>{" "}
