@@ -612,7 +612,7 @@ async function fetchYandexImage(
     throw new Error("Yandex Cloud is not configured");
   }
 
-  const yandexPrompt = buildYandexImagePrompt(prompt);
+  const trimmedPrompt = buildYandexImagePrompt(prompt);
 
   const res = await fetch(
     "https://rest-assistant.api.cloud.yandex.net/v1/responses",
@@ -624,8 +624,8 @@ async function fetchYandexImage(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: `art://${folderId}/aliceai-image-art-3.0/latest`,
-        input: yandexPrompt,
+        model: `gpt://${folderId}/yandexgpt/latest`,
+        input: `Нарисуй иллюстрацию: ${trimmedPrompt}`,
         tools: [{ type: "image_generation" }],
       }),
       cache: "no-store",
