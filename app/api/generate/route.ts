@@ -222,8 +222,6 @@ async function generateWithCloudflare(
         },
         body: JSON.stringify({
           messages: [{ role: "user", content: textPrompt }],
-          max_tokens: 200,
-          temperature: 0.9,
         }),
         cache: "no-store",
         signal,
@@ -481,6 +479,8 @@ async function fetchCloudflareImage(
     throw new Error("Cloudflare Workers AI is not configured");
   }
 
+  const trimmedPrompt = prompt.slice(0, 1800);
+
   const signal = combineSignals([outerSignal, AbortSignal.timeout(30_000)]);
   const res = await fetch(
     `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
@@ -490,14 +490,17 @@ async function fetchCloudflareImage(
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ prompt, num_steps: 4 }),
+      body: JSON.stringify({ prompt: trimmedPrompt }),
       cache: "no-store",
       signal,
     },
   );
 
   if (!res.ok) {
-    throw new Error(`Cloudflare image responded with ${res.status}`);
+    const errText = await res.text();
+    throw new Error(
+      `Cloudflare image responded with ${res.status}: ${errText}`,
+    );
   }
 
   const contentType = res.headers.get("content-type") ?? "";
@@ -552,7 +555,8 @@ async function fetchYandexImage(
   );
 
   if (!res.ok) {
-    throw new Error(`Yandex image responded with ${res.status}`);
+    const errText = await res.text();
+    throw new Error(`Yandex image responded with ${res.status}: ${errText}`);
   }
 
   const data = (await res.json()) as { id?: string };
@@ -575,7 +579,10 @@ async function fetchYandexImage(
     );
 
     if (!opRes.ok) {
-      throw new Error(`Yandex operation responded with ${opRes.status}`);
+      const errText = await opRes.text();
+      throw new Error(
+        `Yandex operation responded with ${opRes.status}: ${errText}`,
+      );
     }
 
     const op = (await opRes.json()) as {
