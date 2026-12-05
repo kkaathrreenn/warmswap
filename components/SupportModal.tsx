@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import { CloseIcon, HeartIcon } from "./icons";
+import { CloseIcon } from "./icons";
 
 type SupportModalProps = {
   open: boolean;
   onClose: () => void;
 };
 
-const YOOMONEY_URL =
-  "https://yoomoney.ru";
+const TRANSFER_URL =
+  "https://yoomoney.ru/transfer/quickpay?requestId=353734333239383530375f64646634663962633635663966323639613230653139613762643666343633643632666136333163";
 
 export function SupportModal({ open, onClose }: SupportModalProps) {
   useEffect(() => {
@@ -25,59 +25,40 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#14002E]/85 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0218]/80 p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Поддержать проект"
     >
       <div
-        className="relative w-full max-w-[360px] rounded-[28px] border border-[#FFD310]/35 bg-[#25074B] p-6 text-center text-white shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+        className="relative w-full max-w-[360px] rounded-[24px] border border-white/15 bg-[#25074B] px-4 pb-4 pt-10 text-center text-white shadow-[0_24px_60px_rgba(0,0,0,0.75)] sm:max-w-[420px] sm:px-5 sm:pb-5 sm:pt-11"
         onClick={(event) => event.stopPropagation()}
       >
+        <h2 className="sr-only">Поддержать проект</h2>
+
         <button
           type="button"
           onClick={onClose}
           aria-label="Закрыть"
-          className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]"
+          className="absolute right-3 top-2.5 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]"
         >
-          <CloseIcon className="h-5 w-5" />
+          <CloseIcon className="h-4 w-4" />
         </button>
 
-        <div className="mx-auto mt-2 flex h-12 w-12 items-center justify-center rounded-full bg-[#FFD310]/15 text-[#FFD310]">
-          <HeartIcon className="h-6 w-6" />
-        </div>
-
-        <h2 className="mt-4 text-xl font-medium text-[#FFD310]">
-          Поддержать Warmswap
-        </h2>
-
-        <p className="mt-2.5 text-sm leading-relaxed text-white/80">
-          Спасибо, что делишься зимним теплом! Любая поддержка помогает
-          оплачивать сервер и нейросети для новых открыток.
-        </p>
+        <img
+          src="/support.png"
+          alt="Поддержать проект"
+          className="block w-full rounded-[16px] object-cover"
+        />
 
         <a
-          href={YOOMONEY_URL}
+          href={TRANSFER_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[#FFD310] bg-[#FFD310] px-6 text-sm font-medium text-[#200045] transition hover:brightness-105 active:scale-[0.99]"
+          className="mt-3 inline-flex items-center justify-center gap-1 text-[13px] font-medium text-cream/80 transition hover:text-[#FFD310] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD310]"
         >
-          <span>Открыть в ЮMoney</span>
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4"
-            aria-hidden="true"
-          >
-            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-            <polyline points="15 3 21 3 21 9" />
-            <line x1="10" y1="14" x2="21" y2="3" />
-          </svg>
+          Открыть в ЮMoney <span aria-hidden="true">↗</span>
         </a>
       </div>
     </div>

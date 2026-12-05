@@ -82,10 +82,6 @@ const config: Config = {
           "0%,100%": { opacity: "0.25" },
           "50%": { opacity: "1" },
         },
-        shimmer: {
-          "0%": { backgroundPosition: "-200% 0" },
-          "100%": { backgroundPosition: "200% 0" },
-        },
         "spin-slow": {
           to: { transform: "rotate(360deg)" },
         },
@@ -104,7 +100,6 @@ const config: Config = {
         "toast-in": "toast-in 0.3s ease-out both",
         float: "float 6s ease-in-out infinite",
         twinkle: "twinkle 4s ease-in-out infinite",
-        shimmer: "shimmer 2.5s linear infinite",
         "spin-slow": "spin-slow 9s linear infinite",
         "pulse-soft": "pulse-soft 4s ease-in-out infinite",
       },

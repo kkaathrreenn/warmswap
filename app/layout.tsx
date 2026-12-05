@@ -1,21 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Montserrat, Rubik_Scribble } from "next/font/google";
+import "@fontsource/montserrat/400.css";
+import "@fontsource/montserrat/500.css";
+import "@fontsource/montserrat/600.css";
+import "@fontsource/montserrat/700.css";
+import "@fontsource/montserrat/400-italic.css";
+import "@fontsource/montserrat/500-italic.css";
+import "@fontsource/montserrat/600-italic.css";
+import "@fontsource/montserrat/700-italic.css";
+import "@fontsource/rubik-scribble/400.css";
 import "./globals.css";
-
-const montserrat = Montserrat({
-  subsets: ["cyrillic", "latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-montserrat",
-  display: "swap",
-});
-
-const rubikScribble = Rubik_Scribble({
-  subsets: ["cyrillic", "latin"],
-  weight: "400",
-  variable: "--font-rubik-scribble",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Warmswap — тёплые новогодние открытки",
@@ -58,18 +51,9 @@ export const viewport: Viewport = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const fontVariables = `${montserrat.variable} ${rubikScribble.variable}`;
-
   return (
-    <html
-      lang="ru"
-      className={`${fontVariables} ${montserrat.className}`}
-    >
-      <body
-        className={`${fontVariables} ${montserrat.className} font-sans antialiased`}
-      >
-        {children}
-      </body>
+    <html lang="ru">
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }

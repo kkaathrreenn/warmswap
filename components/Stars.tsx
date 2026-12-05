@@ -9,7 +9,6 @@ type Star = {
   opacity: number;
   duration: number;
   delay: number;
-  glow: boolean;
 };
 
 function createStars(count: number, seed: number): Star[] {
@@ -28,13 +27,12 @@ function createStars(count: number, seed: number): Star[] {
       opacity: 0.18 + random() * 0.72,
       duration: 3.2 + random() * 5.5,
       delay: random() * 6,
-      glow: size > 2.3,
     };
   });
 }
 
 export function Stars() {
-  const stars = useMemo(() => createStars(150, 2027), []);
+  const stars = useMemo(() => createStars(90, 2027), []);
 
   return (
     <div
@@ -44,7 +42,9 @@ export function Stars() {
       {stars.map((star, index) => (
         <span
           key={index}
-          className="absolute rounded-full bg-cream animate-twinkle"
+          className={`absolute rounded-full bg-cream ${
+            index % 2 === 0 ? "animate-twinkle" : ""
+          }`}
           style={{
             left: `${star.left}%`,
             top: `${star.top}%`,
@@ -53,9 +53,6 @@ export function Stars() {
             opacity: star.opacity,
             animationDuration: `${star.duration}s`,
             animationDelay: `${star.delay}s`,
-            boxShadow: star.glow
-              ? "0 0 7px 1px rgba(255,245,228,0.55)"
-              : undefined,
           }}
         />
       ))}

@@ -105,7 +105,7 @@ export function Modal({
         aria-labelledby={title ? titleId : undefined}
         aria-label={title ? undefined : "Окно Warmswap"}
         tabIndex={-1}
-        className={`modal-scroll relative z-10 max-h-[92svh] w-full overflow-y-auto overscroll-contain rounded-[26px] border border-[rgba(255,255,255,0.18)] bg-[#230648]/95 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_24px_60px_rgba(0,0,0,0.65)] animate-modal-in focus:outline-none sm:p-7 ${maxWidth} ${className}`}
+        className={`modal-scroll relative z-10 max-h-[92svh] w-full overflow-y-auto overscroll-contain rounded-[26px] border border-[rgba(255,255,255,0.18)] bg-[#1F0442] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_24px_60px_rgba(0,0,0,0.65)] animate-modal-in focus:outline-none ${maxWidth} ${className}`}
       >
         <button
           type="button"

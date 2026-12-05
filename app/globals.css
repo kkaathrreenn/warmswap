@@ -8,6 +8,8 @@
   --gold: #ffd310;
   --cream: #fff5e4;
   --ink: #200045;
+  --font-montserrat: "Montserrat";
+  --font-rubik-scribble: "Rubik Scribble";
 }
 
 * {
@@ -84,27 +86,6 @@ button {
   background: rgba(255, 211, 16, 0.28);
 }
 
-/* Loading shimmer */
-.loading-sheen {
-  background-image: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0.02) 8%,
-    rgba(255, 255, 255, 0.13) 18%,
-    rgba(255, 255, 255, 0.02) 33%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 2.2s linear infinite;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
 @keyframes loadingBar {
   0% {
     transform: translateX(-110%);
@@ -114,38 +95,18 @@ button {
   }
 }
 
-/* Christmas tree: two stacked photos + garland overlay */
-.tree-button {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-
-/* The lit tree fades in over the unlit one in 600ms and gains a warm halo. */
-.tree-on-layer {
-  opacity: 0;
-  filter: drop-shadow(0 0 0 rgba(255, 211, 16, 0));
-  transition:
-    opacity 600ms ease,
-    filter 600ms ease;
-}
-
-.tree-lit .tree-on-layer {
-  opacity: 1;
-  filter: drop-shadow(0 0 32px rgba(255, 211, 16, 0.45));
-}
-
-/* Spark: one 3s pass from top to bottom every 5s, invisible in between. */
+/* Spark: one 3s pass from top to bottom, then 4.5s completely hidden. */
 @keyframes sparkCycle {
   0% {
     opacity: 0;
   }
-  4% {
+  2% {
     opacity: 1;
   }
-  56% {
+  37% {
     opacity: 1;
   }
-  60% {
+  40% {
     opacity: 0;
   }
   100% {
@@ -155,7 +116,7 @@ button {
 
 .tree-spark {
   opacity: 0;
-  animation: sparkCycle 5s linear infinite;
+  animation: sparkCycle 7.5s linear infinite;
 }
 
 /* Compose form underline inputs */

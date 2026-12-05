@@ -32,7 +32,7 @@ export function LoadingModal({ open, onClose }: LoadingModalProps) {
         <div className="relative mb-7 flex h-24 w-24 items-center justify-center">
           <div className="absolute inset-0 rounded-full border border-gold/15" />
           <div className="absolute inset-0 animate-spin-slow rounded-full border-2 border-transparent border-t-gold border-r-gold/60" />
-          <div className="absolute inset-3 animate-pulse-soft rounded-full bg-gold/10 blur-md" />
+          <div className="absolute inset-3 animate-pulse-soft rounded-full bg-gold/10" />
           <svg
             viewBox="0 0 24 24"
             className="relative h-10 w-10 text-gold"

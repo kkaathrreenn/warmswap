@@ -83,11 +83,11 @@ export function CardModal({
       open={open && Boolean(card)}
       onClose={onClose}
       title={mode === "received" ? "С Вами поделились теплом!" : undefined}
-      maxWidth="max-w-[372px]"
+      maxWidth="max-w-[345px] sm:max-w-[430px]"
       className={
         mode === "received"
-          ? "px-3.5 pb-4 pt-5 sm:px-4 sm:pb-4"
-          : "px-3.5 pb-3 pt-10 sm:px-4 sm:pb-3.5 sm:pt-10"
+          ? "px-4 pb-4 pt-9 sm:px-5 sm:pb-5 sm:pt-10"
+          : "px-4 pb-3.5 pt-10 sm:px-5 sm:pb-4 sm:pt-11"
       }
     >
       {card ? (

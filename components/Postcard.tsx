@@ -64,7 +64,7 @@ export function Postcard({
             type="button"
             onClick={onShare}
             aria-label="Поделиться открыткой"
-            className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold active:scale-95"
+            className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white transition hover:scale-105 hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold active:scale-95"
           >
             <ShareIcon className="h-5 w-5" />
           </button>
@@ -75,7 +75,7 @@ export function Postcard({
             type="button"
             onClick={onDownload}
             aria-label="Скачать открытку"
-            className={`absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold active:scale-95 ${
+            className={`absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white transition hover:scale-105 hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold active:scale-95 ${
               exporting ? "pointer-events-none opacity-0" : ""
             }`}
           >
