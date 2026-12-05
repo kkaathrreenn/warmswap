@@ -11,7 +11,7 @@ export function Snowdrifts({ children }: { children?: ReactNode }) {
           viewBox="0 0 1440 320"
           preserveAspectRatio="none"
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 right-0 z-[5] h-[36vw] w-[75%] select-none sm:h-[29vw]"
+          className="pointer-events-none absolute bottom-0 right-0 z-[5] h-[48svh] w-[85%] select-none sm:h-[29vw] sm:w-[75%]"
         >
           <defs>
             <linearGradient id="right-drift-grad" x1="0" y1="0" x2="0" y2="1">
@@ -31,7 +31,7 @@ export function Snowdrifts({ children }: { children?: ReactNode }) {
           alt=""
           draggable={false}
           aria-hidden="true"
-          className="pointer-events-none relative z-10 block h-auto w-[112%] max-w-none -ml-[6%] select-none sm:-mb-[3.5vw] sm:w-[104%] sm:-ml-[2%]"
+          className="pointer-events-none relative z-10 block h-[46svh] w-[145%] max-w-none -ml-[18%] select-none object-cover object-top sm:-mb-[3.5vw] sm:h-auto sm:w-[104%] sm:-ml-[2%]"
         />
       </div>
     </div>

@@ -45,7 +45,7 @@ export function ChristmasTree({
     }
     const timer = window.setTimeout(() => {
       setShowSpark(true);
-    }, 1100);
+    }, 800);
     return () => window.clearTimeout(timer);
   }, [lit]);
 
