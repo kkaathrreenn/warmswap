@@ -612,7 +612,7 @@ async function fetchYandexImage(
   const operationId = data.id;
   if (!operationId) throw new Error("Yandex returned no operation id");
 
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 1_500));
     if (outerSignal.aborted) {
       throw new Error("Yandex image request was aborted");
@@ -636,12 +636,19 @@ async function fetchYandexImage(
 
     const op = (await opRes.json()) as {
       done?: boolean;
-      response?: { image?: string };
+      error?: unknown;
+      response?: { image?: string; images?: string[] };
     };
 
-    if (op.done) {
-      const image = op.response?.image;
-      if (!image) throw new Error("Yandex returned no image");
+    if (op.error) {
+      throw new Error(`Yandex operation error: ${JSON.stringify(op.error)}`);
+    }
+
+    if (op.done === true) {
+      const image = op.response?.image ?? op.response?.images?.[0];
+      if (!image) {
+        throw new Error(`Yandex returned no image: ${JSON.stringify(op)}`);
+      }
       return { imageUrl: `data:image/jpeg;base64,${image}` };
     }
   }
